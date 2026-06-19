@@ -1,5 +1,9 @@
 import gradio as gr
-from huggingface_hub import InferenceClient
+from transformers import pipeline
+
+# This loads GPT-2 directly into your Space's CPU memory
+# It will take a few moments to download the first time the Space boots up
+generator = pipeline("text-generation", model="gpt2")
 
 def respond(
     message,
@@ -9,45 +13,41 @@ def respond(
     temperature,
     top_p,
 ):
-    # We are pointing this directly to the standard pretrained 'gpt2' model
-    client = InferenceClient(model="gpt2")
-
-    # GPT-2 doesn't inherently understand standard system/user/assistant chat roles perfectly,
-    # so we stitch the history together into a text prompt it can autocomplete.
+    # Format the prompt so GPT-2 can understand the conversation flow
     prompt = f"{system_message}\n\n"
     for turn in history:
-        prompt += f"User: {turn['content']}\n" if turn['role'] == 'user' else f"Bot: {turn['content']}\n"
+        if turn['role'] == 'user':
+            prompt += f"User: {turn['content']}\n"
+        else:
+            prompt += f"Bot: {turn['content']}\n"
     
     prompt += f"User: {message}\nBot:"
 
-    response = ""
-    # GPT-2 uses text_generation instead of chat_completion because it's a base completion model
-    for token in client.text_generation(
-        prompt,
-        max_new_tokens=max_tokens,
-        stream=True,
-        temperature=temperature,
-        top_p=top_p,
-    ):
-        response += token
-        yield response
+    # Generate text locally
+    # Note: Base GPT-2 does not natively support true real-time streaming,
+    # so we generate the full text block and yield it at the end.
+    result = generator(
+        prompt, 
+        max_new_tokens=max_tokens, 
+        temperature=float(temperature),
+        top_p=float(top_p),
+        do_sample=True,
+        pad_token_id=50256 # Default GPT-2 EOS token ID to suppress warnings
+    )
+    
+    # Extract only the newly generated text coming after our prompt
+    full_text = result[0]['generated_text']
+    new_text = full_text[len(prompt):].strip()
+    
+    yield new_text
 
-"""
-For information on how to customize the ChatInterface, peruse the gradio docs: https://www.gradio.app/docs/chatinterface
-"""
 chatbot = gr.ChatInterface(
     respond,
     additional_inputs=[
         gr.Textbox(value="You are a helpful AI assistant that completes text.", label="System message"),
-        gr.Slider(minimum=1, maximum=256, value=50, step=1, label="Max new tokens"), # GPT2 works best with shorter outputs
+        gr.Slider(minimum=1, maximum=150, value=50, step=1, label="Max new tokens"),
         gr.Slider(minimum=0.1, maximum=2.0, value=0.7, step=0.1, label="Temperature"),
-        gr.Slider(
-            minimum=0.1,
-            maximum=1.0,
-            value=0.9,
-            step=0.05,
-            label="Top-p (nucleus sampling)",
-        ),
+        gr.Slider(minimum=0.1, maximum=1.0, value=0.9, step=0.05, label="Top-p (nucleus sampling)"),
     ],
 )
 
