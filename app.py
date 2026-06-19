@@ -1,9 +1,8 @@
 import gradio as gr
 from transformers import pipeline
 
-# This loads GPT-2 directly into your Space's CPU memory
-# It will take a few moments to download the first time the Space boots up
-generator = pipeline("text-generation", model="gpt2")
+# We switch from raw gpt2 to a lightweight instruct model that understands chat format
+generator = pipeline("text-generation", model="Qwen/Qwen2.5-0.5B-Instruct")
 
 def respond(
     message,
@@ -13,29 +12,32 @@ def respond(
     temperature,
     top_p,
 ):
-    # Format the prompt so GPT-2 can understand the conversation flow
-    prompt = f"{system_message}\n\n"
-    for turn in history:
-        if turn['role'] == 'user':
-            prompt += f"User: {turn['content']}\n"
-        else:
-            prompt += f"Bot: {turn['content']}\n"
+    # Formulate messages in the proper OpenAI-style format that the chat model expects
+    messages = [{"role": "system", "content": system_message}]
     
-    prompt += f"User: {message}\nBot:"
+    for turn in history:
+        messages.append({"role": turn['role'], "content": turn['content']})
+        
+    messages.append({"role": "user", "content": message})
+
+    # Use the model's built-in chat template to format the string perfectly
+    prompt = generator.tokenizer.apply_chat_template(
+        messages, 
+        tokenize=False, 
+        add_generation_prompt=True
+    )
 
     # Generate text locally
-    # Note: Base GPT-2 does not natively support true real-time streaming,
-    # so we generate the full text block and yield it at the end.
     result = generator(
         prompt, 
         max_new_tokens=max_tokens, 
         temperature=float(temperature),
         top_p=float(top_p),
         do_sample=True,
-        pad_token_id=50256 # Default GPT-2 EOS token ID to suppress warnings
+        pad_token_id=generator.tokenizer.eos_token_id
     )
     
-    # Extract only the newly generated text coming after our prompt
+    # Extract only the assistant's reply
     full_text = result[0]['generated_text']
     new_text = full_text[len(prompt):].strip()
     
@@ -44,8 +46,8 @@ def respond(
 chatbot = gr.ChatInterface(
     respond,
     additional_inputs=[
-        gr.Textbox(value="You are a helpful AI assistant that completes text.", label="System message"),
-        gr.Slider(minimum=1, maximum=150, value=50, step=1, label="Max new tokens"),
+        gr.Textbox(value="You are a helpful AI assistant.", label="System message"),
+        gr.Slider(minimum=1, maximum=512, value=150, step=1, label="Max new tokens"),
         gr.Slider(minimum=0.1, maximum=2.0, value=0.7, step=0.1, label="Temperature"),
         gr.Slider(minimum=0.1, maximum=1.0, value=0.9, step=0.05, label="Top-p (nucleus sampling)"),
     ],
