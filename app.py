@@ -2,7 +2,7 @@ import gradio as gr
 from transformers import pipeline
 
 # We switch from raw gpt2 to a lightweight instruct model that understands chat format
-generator = pipeline("text-generation", model="Qwen/Qwen2.5-0.5B-Instruct")
+generator = pipeline("text-generation", model="distilgpt2")
 
 def respond(
     message,
