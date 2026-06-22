@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Predict and autocomplete your sentences using Qwen-2.5-0.5B with a modern, high-performance web interface.">
+  <title>📝 Text Autocomplete Studio</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Decorative background elements -->
+  <div class="blob blob-purple"></div>
+  <div class="blob blob-blue"></div>
+
+  <div class="app-container">
+    <header class="app-header">
+      <div class="logo">
+        <span class="logo-emoji">📝</span>
+        <h1>Text Autocomplete Studio</h1>
+      </div>
+      <p class="subtitle">Enter an incomplete phrase and let our lightweight language model complete it seamlessly.</p>
+    </header>
+
+    <main class="studio-grid">
+      <!-- Input Panel -->
+      <section class="panel glass-panel" aria-labelledby="input-heading">
+        <h2 id="input-heading" class="panel-title">Generation Parameters</h2>
+        <form id="autocomplete-form" onsubmit="return false;">
+          <div class="form-group">
+            <label for="input-text" class="form-label">Your Incomplete Sentence</label>
+            <textarea 
+              id="input-text" 
+              name="inputText" 
+              placeholder="Once upon a time, in a galaxy far, far away..."
+              required
+              rows="4"
+            ></textarea>
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-header">
+              <label for="max-tokens" class="form-label">Max Completion Tokens</label>
+              <span id="max-tokens-val" class="slider-value">25</span>
+            </div>
+            <input 
+              type="range" 
+              id="max-tokens" 
+              name="maxTokens" 
+              min="1" 
+              max="100" 
+              value="25" 
+              step="1"
+            >
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-header">
+              <label for="temperature" class="form-label">Creativity (Temperature)</label>
+              <span id="temperature-val" class="slider-value">0.6</span>
+            </div>
+            <input 
+              type="range" 
+              id="temperature" 
+              name="temperature" 
+              min="0.1" 
+              max="1.5" 
+              value="0.6" 
+              step="0.1"
+            >
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-header">
+              <label for="top-p" class="form-label">Top-p (Nucleus Sampling)</label>
+              <span id="top-p-val" class="slider-value">0.9</span>
+            </div>
+            <input 
+              type="range" 
+              id="top-p" 
+              name="topP" 
+              min="0.1" 
+              max="1.0" 
+              value="0.9" 
+              step="0.05"
+            >
+          </div>
+
+          <button type="submit" id="submit-btn" class="btn btn-primary">
+            <span class="btn-text">Predict Complete Sentence</span>
+            <span class="btn-loader"></span>
+          </button>
+        </form>
+      </section>
+
+      <!-- Output Panel -->
+      <section class="panel glass-panel output-panel" aria-labelledby="output-heading">
+        <div class="panel-header-row">
+          <h2 id="output-heading" class="panel-title">Predicted Output</h2>
+          <div class="badge" id="status-badge">Ready</div>
+        </div>
+        
+        <div class="output-container">
+          <div id="output-text" class="output-display" placeholder="Completion will appear here..."></div>
+        </div>
+
+        <div class="action-row">
+          <button type="button" id="copy-btn" class="btn btn-secondary" disabled>
+            <span class="btn-icon">📋</span>
+            <span>Copy text</span>
+          </button>
+          <button type="button" id="continue-btn" class="btn btn-secondary" disabled>
+            <span class="btn-icon">✍️</span>
+            <span>Use in prompt</span>
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <p>Powered by <span class="highlight">Qwen 2.5 (0.5B)</span> model. Running on serverless infrastructure.</p>
+    </footer>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
